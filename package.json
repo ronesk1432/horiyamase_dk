@@ -1,0 +1,17 @@
+{
+  "name": "dungeon-knight-200",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node network/server.mjs",
+    "export": "node scripts/export.mjs",
+    "deploy": "npx wrangler deploy",
+    "deploy:worker": "npx wrangler deploy --config network/worker/wrangler.toml",
+    "test": "node scripts/test-all.mjs",
+    "test:gameplay": "node scripts/test-gameplay.mjs",
+    "test:ui": "node scripts/test-ui.mjs",
+    "test:mp": "node scripts/test-multiplayer.mjs",
+    "test:server": "node scripts/test-server.mjs"
+  }
+}

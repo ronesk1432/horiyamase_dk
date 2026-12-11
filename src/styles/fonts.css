@@ -1,0 +1,11 @@
+/* Local font-face definitions (Press Start 2P + Ubuntu 400/500/700) */
+
+/* --- src/styles/fonts-pixel.css --- */
+/* Press Start 2P embedded font (SIL Open Font License 1.1). */
+        @font-face{font-family:'Press Start 2P';font-style:normal;font-weight:400;font-display:swap;src:url("../../assets/fonts/press-start-2p-400.ttf") format('truetype');}
+
+/* --- src/styles/fonts-ubuntu.css --- */
+/* Embedded Ubuntu 400/500/700 fonts extracted from interface-182.css */
+@font-face{font-family:Ubuntu;font-style:normal;font-weight:400;font-display:swap;src:url("../../assets/fonts/ubuntu-400.ttf") format('truetype')}
+@font-face{font-family:Ubuntu;font-style:normal;font-weight:500;font-display:swap;src:url("../../assets/fonts/ubuntu-500.ttf") format('truetype')}
+@font-face{font-family:Ubuntu;font-style:normal;font-weight:700;font-display:swap;src:url("../../assets/fonts/ubuntu-700.ttf") format('truetype')}

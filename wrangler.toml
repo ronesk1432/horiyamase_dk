@@ -1,0 +1,19 @@
+name = "dk"
+main = "network/worker/worker.js"
+compatibility_date = "2026-04-01"
+workers_dev = true
+
+[assets]
+directory = "."
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+not_found_handling = "single-page-application"
+run_worker_first = ["/health", "/signal", "/ice"]
+
+[[durable_objects.bindings]]
+name = "DK_ROOMS"
+class_name = "DungeonKnightRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DungeonKnightRoom"]

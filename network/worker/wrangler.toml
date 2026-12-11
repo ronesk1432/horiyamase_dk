@@ -1,0 +1,14 @@
+# Standalone Cloudflare Worker config (multiplayer signaling/relay only, separated from index.html)
+# Deploy with: npx wrangler deploy --config network/worker/wrangler.toml
+name = "dk"
+main = "worker.js"
+compatibility_date = "2026-04-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "DK_ROOMS"
+class_name = "DungeonKnightRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DungeonKnightRoom"]

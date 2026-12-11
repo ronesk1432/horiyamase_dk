@@ -1,0 +1,9 @@
+network/worker
+network/server.mjs
+wrangler.toml
+package.json
+scripts
+dist
+node_modules
+.git
+.github

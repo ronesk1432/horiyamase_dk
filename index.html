@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- DK v1.8 menu -->
+<!-- Third-party font licenses: see THIRD-PARTY-LICENSES.txt -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0e0a10">
+    <title>Dungeon Knight v2.0 · Part I</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23121927'/%3E%3Cpath d='M11 9h18v20H11z' fill='%23e74c3c'/%3E%3Cpath d='M13 16h14v5H13z' fill='%23202a38'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="src/styles/fonts.css">
+    <link rel="stylesheet" href="src/styles/styles.css">
+</head>
+<body>
+    <canvas id="gameCanvas" aria-label="Dungeon Knight game field"></canvas>
+
+    <div id="ui-layer">
+        <div class="hud-top">
+            <div class="stats-left">
+                <div class="bar-container"><div id="hp-bar"></div></div>
+                <div class="bar-text" id="hp-text">HP 10/10</div>
+                <div class="bar-container armor"><div id="armor-bar"></div></div>
+                <div class="bar-text" id="armor-text">ARMOR 6/6</div>
+                <div class="bar-container mana"><div id="mana-bar"></div></div>
+                <div class="bar-text" id="mana-text">MANA 200/200</div>
+                <div class="coin-display"><span>COINS</span><span id="coin-count">0</span></div>
+                <div id="resonance-text">BIOME RESONANCE 0/3</div><div id="dash-charge-label"></div><div id="companion-hud" style="font-size:7px;color:#b5eecc;line-height:1.6"></div>
+            </div>
+            <div id="party-hud" aria-label="Co-op party" style="display:none"></div>
+            <div id="network-pill" style="display:none"><span id="network-dot"></span><span id="network-text">LOCAL</span></div>
+            <div class="hud-right">
+                <div id="wave-display">WAVE 1</div>
+                <div id="enemy-display">ENEMIES 0</div>
+                <div id="score-display">SCORE 0</div>
+                <div id="chapter-text">ASH HALLS · 1 / 5</div>
+                <div id="shop-timer">ARMORY AFTER WAVE 5</div>
+                <div id="cache-timer">CACHE AFTER WAVE 2</div>
+                <div class="hud-tools"><button class="hud-tool-btn" id="wiki-btn">WIKI</button><button class="hud-tool-btn" id="run-settings-btn">SETTINGS</button><button class="hud-tool-btn" id="inventory-btn">I · INVENTORY</button></div>
+            </div>
+        </div>
+
+        <div class="desktop-ui">
+            <div class="weapon-card">
+                <div id="weapon-rarity">COMMON · GUN</div>
+                <div id="weapon-name">RUST PISTOL</div>
+                <div id="weapon-stats">DMG 3 · FAST · 0 MANA</div><div id="floating-hud" style="font-size:7px;color:#d6b5ff;margin-top:8px;line-height:1.5">FLOAT 0/4 · INVENTORY TO ASSIGN</div>
+            </div>
+            <div id="run-stats">DMG +0% · ARMOR 0 · CRIT 5%</div>
+            <div class="skill-row">
+                <div class="skill-icon"><span class="skill-label">Q<br>SWAP</span></div>
+                <div class="skill-icon active-skill">
+                    <span class="skill-label" id="active-label">E<br>NO SKILL</span>
+                    <div class="skill-cooldown" id="active-cd"></div>
+                </div>
+                <div class="skill-icon">
+                    <span class="skill-label">SPACE<br>DASH</span>
+                    <div class="skill-cooldown" id="desktop-dash-cd"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mobile-controls">
+            <div class="joystick-area" id="joystick-zone"><div class="joystick-knob" id="joystick-knob"></div></div>
+            <div class="action-group">
+                <div class="btn-circle switch-btn" id="switch-btn"><span>↻</span></div>
+                <div class="btn-circle ability-btn" id="ability-btn"><span>✦</span><div class="cooldown-overlay" id="mobile-active-cd"></div></div>
+                <div class="btn-circle dash-btn" id="dash-btn"><span>⚡</span><div class="cooldown-overlay" id="mobile-dash-cd"></div></div>
+                <div class="btn-circle fire-btn" id="fire-btn"><span>●</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="wave-banner">WAVE 1</div>
+    <div id="toast">ARMORY OPEN</div>
+
+    <section id="start-screen" class="screen" aria-label="Dungeon Knight main menu">
+        <canvas id="v18-menu-scene" aria-hidden="true"></canvas>
+        <div class="v18-menu-vignette" aria-hidden="true"></div>
+        <div class="v18-menu-shell">
+            <header class="v18-menu-brand">
+                <span class="v18-menu-eyebrow"><i class="v20-torch-mark" aria-hidden="true"></i> v2.0.0 · PART I · TORCHLIT CATACOMB</span>
+                <h1 data-ui-art data-i18n-ignore aria-label="Dungeon Knight">DUNGEON<br>KNIGHT</h1>
+                <div class="subtitle">COLOR · MAGIC · MOMENTUM · CO-OP</div>
+            </header>
+            <nav class="menu-row v18-main-nav" aria-label="Main menu">
+                <button class="menu-btn v18-play-btn" id="start-btn"><span aria-hidden="true">▶︎</span> PLAY</button>
+                <button class="menu-btn gold" id="start-multiplayer-btn">MULTIPLAYER <small>1–4 PLAYERS · CO-OP</small></button>
+                <button class="menu-btn trial-accent" id="start-trial-btn">ARSENAL TRIAL <small>TRY THE NEW WEAPONS</small></button>
+                <button class="menu-btn dark" id="start-settings-btn">SETTINGS</button>
+                <button class="menu-btn dark" id="start-wiki-btn">FIELD GUIDE</button>
+            </nav>
+            <div class="record" id="record-line">BEST WAVE 0 · HIGH SCORE 0</div>
+        </div>
+        <footer class="v18-menu-footer">
+            <div class="v18-season-note"><span class="v18-season-dot" aria-hidden="true"></span> v2.0 PART I · KINDLE THE DARK <small>CATACOMB · CRUCIBLE · VOID · HOMESTEAD · GLACIER</small></div>
+            <p class="desktop-hint">WASD MOVE · MOUSE FIRE · Q SWAP · R RELOAD<br>SPACE DASH · E SKILL · I INVENTORY · K GUIDE · P PAUSE</p>
+            <p class="mobile-hint" style="display:none">LEFT STICK MOVE · RED ATTACK<br>YELLOW SWAP · BLUE DASH · PURPLE SKILL</p>
+        </footer>
+    </section>
+
+    <section id="run-setup-screen" class="screen" role="dialog" aria-modal="true" aria-labelledby="run-setup-title" style="display:none">
+        <div class="settings-shell run-setup-shell">
+            <div class="settings-head">
+                <div>
+                    <h2 id="run-setup-title">EXPEDITION SETUP &amp; DIFFICULTY</h2>
+                    <p id="run-setup-subtitle">Tune enemy swarm density, enemy health, weapon damage, coin drops, and rarity variety before entering the dungeon.</p>
+                </div>
+                <button class="menu-btn dark settings-quick-back" id="run-setup-back-top" type="button">BACK</button>
+            </div>
+            <nav class="dk-section-nav run-setup-presets" aria-label="Difficulty presets">
+                <button type="button" class="dk-section-tab run-preset-btn" data-run-preset="standard" aria-selected="true">STANDARD · 100%</button>
+                <button type="button" class="dk-section-tab run-preset-btn" data-run-preset="explorer" aria-selected="false">EXPLORER · RELAXED</button>
+                <button type="button" class="dk-section-tab run-preset-btn" data-run-preset="swarm" aria-selected="false">SWARM · CROWDED</button>
+                <button type="button" class="dk-section-tab run-preset-btn" data-run-preset="nightfall" aria-selected="false">NIGHTFALL · HARD</button>
+                <button type="button" class="dk-section-tab run-preset-btn" data-run-preset="treasure" aria-selected="false">HIGH ROLLER · LOOT</button>
+                <button type="button" class="dk-section-tab run-preset-btn" data-run-preset="custom" aria-selected="false">CUSTOM</button>
+            </nav>
+            <div id="run-setup-summary" class="run-setup-summary" aria-live="polite"></div>
+            <div class="run-setup-grid">
+                <div class="settings-panel">
+                    <h3 id="run-setup-enemies-heading">ENEMY &amp; WAVE DIFFICULTY</h3>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-enemy-count-range"><strong>ENEMY SPAWN PERCENTAGE</strong>Scale how many enemies appear in each wave (25–300%).</label>
+                        <div class="camera-distance-controls"><input id="run-enemy-count-range" type="range" min="25" max="300" step="5" value="100" aria-label="Enemy spawn percentage"><input id="run-enemy-count-input" type="number" min="25" max="300" step="5" value="100" aria-label="Enemy spawn percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-enemy-hp-range"><strong>ENEMY HP</strong>Scale maximum health of all enemies and elites (25–500%).</label>
+                        <div class="camera-distance-controls"><input id="run-enemy-hp-range" type="range" min="25" max="500" step="5" value="100" aria-label="Enemy health percentage"><input id="run-enemy-hp-input" type="number" min="25" max="500" step="5" value="100" aria-label="Enemy health percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-enemy-speed-range"><strong>ENEMY SPEED &amp; AGGRESSION</strong>Scale enemy movement and projectile speed (50–200%).</label>
+                        <div class="camera-distance-controls"><input id="run-enemy-speed-range" type="range" min="50" max="200" step="5" value="100" aria-label="Enemy speed percentage"><input id="run-enemy-speed-input" type="number" min="50" max="200" step="5" value="100" aria-label="Enemy speed percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-elite-rate-range"><strong>ELITE SPAWN RATE</strong>Scale how frequently Elite enemies appear (0–400%).</label>
+                        <div class="camera-distance-controls"><input id="run-elite-rate-range" type="range" min="0" max="400" step="10" value="100" aria-label="Elite spawn rate percentage"><input id="run-elite-rate-input" type="number" min="0" max="400" step="10" value="100" aria-label="Elite spawn rate percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                </div>
+                <div class="settings-panel">
+                    <h3 id="run-setup-combat-heading">KNIGHT &amp; WEAPON POWER</h3>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-weapon-damage-range"><strong>WEAPON &amp; SKILL DAMAGE</strong>Scale all outgoing weapon, summon, and skill damage (25–500%).</label>
+                        <div class="camera-distance-controls"><input id="run-weapon-damage-range" type="range" min="25" max="500" step="5" value="100" aria-label="Weapon damage percentage"><input id="run-weapon-damage-input" type="number" min="25" max="500" step="5" value="100" aria-label="Weapon damage percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-attack-speed-range"><strong>ATTACK SPEED</strong>Scale firing rate, swing tempo, and floating weapon cadence (50–300%).</label>
+                        <div class="camera-distance-controls"><input id="run-attack-speed-range" type="range" min="50" max="300" step="5" value="100" aria-label="Attack speed percentage"><input id="run-attack-speed-input" type="number" min="50" max="300" step="5" value="100" aria-label="Attack speed percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-player-hp-range"><strong>KNIGHT VITALITY (HP &amp; ARMOR)</strong>Scale starting and maximum health and armor (50–300%).</label>
+                        <div class="camera-distance-controls"><input id="run-player-hp-range" type="range" min="50" max="300" step="5" value="100" aria-label="Knight vitality percentage"><input id="run-player-hp-input" type="number" min="50" max="300" step="5" value="100" aria-label="Knight vitality percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <label class="setting-row"><span><strong>STARTING WEAPON</strong>Choose your initial manual weapon for this run.</span><select id="run-start-weapon-select"><option value="rustPistol">RUST PISTOL · DEFAULT</option><option value="randomCommon">RANDOM · COMMON / UNCOMMON</option><option value="randomRare">RANDOM · RARE / EPIC</option><option value="randomLegendary">RANDOM · LEGENDARY / MYTHICAL</option><option value="randomAny">RANDOM · ANY WEAPON</option></select></label>
+                </div>
+                <div class="settings-panel settings-panel-wide">
+                    <h3 id="run-setup-economy-heading">COINS, DROPS &amp; RARITY VARIETY</h3>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-coin-rate-range"><strong>COIN SPAWN RATE</strong>Scale coin drops from defeated enemies and wave clear rewards (0–500%).</label>
+                        <div class="camera-distance-controls"><input id="run-coin-rate-range" type="range" min="0" max="500" step="10" value="100" aria-label="Coin spawn rate percentage"><input id="run-coin-rate-input" type="number" min="0" max="500" step="10" value="100" aria-label="Coin spawn rate percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-drop-rate-range"><strong>MANA &amp; SUPPLY DROP RATE</strong>Scale mana orb drop frequency and bonus pickups from enemies (0–400%).</label>
+                        <div class="camera-distance-controls"><input id="run-drop-rate-range" type="range" min="0" max="400" step="10" value="100" aria-label="Supply drop rate percentage"><input id="run-drop-rate-input" type="number" min="0" max="400" step="10" value="100" aria-label="Supply drop rate percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="setting-row camera-distance-row">
+                        <label for="run-variety-rate-range"><strong>RARITY &amp; VARIETY DROP RATE</strong>Boost Rare, Epic, Legendary, and Mythical appearance odds in the Armory Shop and Camp Caches (50–500%).</label>
+                        <div class="camera-distance-controls"><input id="run-variety-rate-range" type="range" min="50" max="500" step="10" value="100" aria-label="Rarity variety drop rate percentage"><input id="run-variety-rate-input" type="number" min="50" max="500" step="10" value="100" aria-label="Rarity variety drop rate percentage number"><span aria-hidden="true">%</span></div>
+                    </div>
+                    <div class="run-setup-dual-row">
+                        <label class="setting-row"><span><strong>STARTING COINS</strong>Gold in your wallet on Wave 1.</span><input id="run-start-coins-input" type="number" min="0" step="10" inputmode="numeric" value="0"></label>
+                        <label class="setting-row"><span><strong>ARMORY SHOP FREQUENCY</strong>How often the Armory opens between waves.</span><select id="run-shop-every-select"><option value="5">EVERY 5 WAVES · DEFAULT</option><option value="3">EVERY 3 WAVES · FREQUENT</option><option value="4">EVERY 4 WAVES</option><option value="7">EVERY 7 WAVES · MARATHON</option></select></label>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-actions run-setup-actions">
+                <button class="menu-btn dark" id="run-setup-reset-btn" type="button">RESET DEFAULTS</button>
+                <div class="run-setup-primary-actions">
+                    <button class="menu-btn dark" id="run-setup-back-btn" type="button">BACK</button>
+                    <button class="menu-btn v18-play-btn" id="run-setup-play-btn" type="button"><span aria-hidden="true">▶︎</span> START RUN</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="game-over-screen" class="screen">
+        <h1 id="game-over-title">YOU DIED</h1>
+        <p id="death-line">THE DUNGEON KEEPS ITS COINS.</p>
+        <div class="summary-grid">
+            <div class="summary-box"><strong id="final-wave">0</strong><span>WAVE</span></div>
+            <div class="summary-box"><strong id="final-score">0</strong><span>SCORE</span></div>
+            <div class="summary-box"><strong id="final-build">0</strong><span>BUILD ITEMS</span></div>
+        </div>
+        <div class="menu-row v18-death-actions"><button class="menu-btn" id="retry-btn">RETRY</button><button class="menu-btn dark" id="death-main-menu-btn">MAIN MENU</button></div>
+    </section>
+
+    <section id="pause-screen" class="screen">
+        <h1>PAUSED</h1>
+        <p>THE DUNGEON WILL WAIT.</p>
+        <div class="menu-row"><button class="menu-btn" id="resume-btn">RESUME</button><button class="menu-btn dark" id="pause-inventory-btn">INVENTORY</button><button class="menu-btn dark" id="pause-settings-btn">SETTINGS</button><button class="menu-btn dark" id="pause-wiki-btn">FIELD GUIDE</button><button class="menu-btn dark" id="stop-btn">STOP RUN</button></div>
+        <div id="coop-pause-party" class="coop-pause-party" style="display:none"></div>
+        <label class="resolution-control">RESOLUTION <select id="resolution-select"><option value="1">100% · NATIVE</option><option value="0.85">85% · BALANCED</option><option value="0.7">70% · PERFORMANCE</option></select></label>
+    </section>
+
+    <section id="settings-screen" class="screen">
+        <div class="settings-shell">
+            <div class="settings-head">
+                <div><h2>SETTINGS</h2><p>Tune the view, controls, sound, and how a new run begins.</p></div>
+                <button class="menu-btn dark settings-quick-back" id="settings-quick-back">RETURN</button>
+            </div>
+            <div class="settings-grid">
+                <div class="settings-panel settings-panel-wide graphics-panel">
+                    <h3>GRAPHICS & EFFECTS</h3>
+                    <div id="graphics-preview-card" class="dk-graphics-preview-card" role="region" aria-label="Live graphics preview">
+                        <div class="dk-graphics-preview-head">
+                            <div class="dk-graphics-preview-title">
+                                <strong>LIVE DUNGEON PREVIEW</strong>
+                                <span id="graphics-preview-focus-note">Toggle any option to see how the dungeon and weapons look in real time.</span>
+                            </div>
+                            <div class="dk-graphics-preview-controls">
+                                <select id="graphics-preview-weapon-select" aria-label="Preview weapon">
+                                    <option value="chronoPendulum">CHRONOS PENDULUM · 1.8.5</option>
+                                    <option value="dawnstarCannon">DAWNSTAR CANNON</option>
+                                    <option value="seraphOrrery">SERAPH ORRERY</option>
+                                    <option value="rrharall">RRHAR'ALL: VEILED EYE</option>
+                                    <option value="heavenfallBallista">HEAVENFALL BALLISTA</option>
+                                    <option value="moonGardenReliquary">GARDEN OF SECOND MOONS</option>
+                                    <option value="astralChoir">ASTRAL CHOIR</option>
+                                    <option value="rustPistol">RUST PISTOL</option>
+                                </select>
+                                <select id="graphics-preview-biome-select" aria-label="Preview biome">
+                                    <option value="frost">NIGHT WINTER · SNOW</option>
+                                    <option value="ember">ASH HALLS · EMBER</option>
+                                    <option value="spore">GLOOM GARDEN · SPORE</option>
+                                    <option value="mirror">ASTRAL VAULT · MIRROR</option>
+                                </select>
+                                <span id="graphics-preview-perf" class="dk-graphics-preview-perf" data-i18n-ignore>60 FPS · CACHE ON</span>
+                            </div>
+                        </div>
+                        <div class="dk-graphics-preview-stage">
+                            <canvas id="graphics-preview-canvas" width="560" height="236" aria-label="Live mini-map graphics preview"></canvas>
+                        </div>
+                        <div id="graphics-preview-pills" class="dk-graphics-preview-pills" aria-live="polite"></div>
+                    </div>
+                                        <label class="setting-row" data-config-icon="configUiColor"><span><strong>UI COLOR THEME</strong>Choose the interface color scheme, including Slightly More Black or themed dark palettes.</span><select id="ui-color-mode-select"><option value="default">DEFAULT CHARCOAL</option><option value="darker">DEFAULT · SLIGHTLY MORE BLACK</option><option value="obsidian">DEEP OBSIDIAN</option><option value="midnight">MIDNIGHT SLATE</option><option value="crimson">CRIMSON KEEP</option><option value="emerald">EMERALD VAULT</option><option value="amethyst">VOID AMETHYST</option></select></label>
+                    <label class="setting-row" data-config-icon="configUiSpace"><span><strong>UI FREE SPACE &amp; PADDING</strong>Reduce wasted blank space around text, cards, and panels across all menus.</span><select id="ui-space-mode-select"><option value="normal">NORMAL · BALANCED</option><option value="compact">COMPACT · REDUCED SPACE</option><option value="ultra">ULTRA TIGHT · MINIMAL SPACE</option><option value="spacious">SPACIOUS · EXTRA ROOM</option></select></label>
+                    <label class="setting-row" data-gfx-focus="weaponGlow"><span><strong>WEAPON GLOW EFFECTS</strong>Luminous halo and bloom around held weapons, projectiles, and casts.</span><select id="graphics-weapon-glow-select"><option value="full">ON · FULL GLOW</option><option value="reduced">SUBTLE · 50%</option><option value="off">OFF · NO GLOW</option></select></label>
+                    <label class="setting-row" data-gfx-focus="weaponGrow"><span><strong>WEAPON GROW &amp; PULSE EFFECTS</strong>Expanding weapon pulses, breathing rings, and growing cast/bloom scales.</span><select id="graphics-weapon-grow-select"><option value="on">ON · DYNAMIC PULSE</option><option value="reduced">GENTLE · 40%</option><option value="off">OFF · STATIC SIZE</option></select></label>
+                    <label class="setting-row" data-gfx-focus="lighting"><span><strong>LIGHTING</strong>Atmospheric light, colored haze, and dark screen edges.</span><select id="graphics-lighting-select"><option value="on">ON</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="snow"><span><strong>SNOW</strong>Falling snow and wind gusts in Night Winter and the main menu.</span><select id="graphics-snow-select"><option value="on">ON</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="ambient"><span><strong>AMBIENT PARTICLES</strong>Drifting embers, spores, and decorative sparkles.</span><select id="graphics-ambient-select"><option value="on">ON</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="glow"><span><strong>EQUIPMENT GLOW</strong>Glow around pickups, wards, and dungeon props.</span><select id="graphics-glow-select"><option value="on">ON</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="particles"><span><strong>COMBAT PARTICLES</strong>Decorative hit and movement particles.</span><select id="graphics-particles-select"><option value="full">FULL</option><option value="reduced">REDUCED</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="trails"><span><strong>PROJECTILE TRAILS</strong>Motion trails behind arrows, shells, and spells.</span><select id="graphics-trails-select"><option value="full">FULL</option><option value="reduced">REDUCED</option><option value="lowfps">LOW FPS</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="auras"><span><strong>WEAPON CAST AURAS &amp; BLOOMS</strong>Mythic sigils, legendary blooms, sanctuaries, and melee afterimages.</span><select id="graphics-auras-select"><option value="full">FULL</option><option value="reduced">REDUCED</option><option value="minimal">MINIMAL</option></select></label>
+                    <label class="setting-row" data-gfx-focus="dmgnum"><span><strong>DAMAGE NUMBERS</strong>Floating combat numbers when hits land.</span><select id="graphics-dmgnum-select"><option value="full">FULL</option><option value="crits">CRITS ONLY</option><option value="off">OFF</option></select></label>
+                    <label class="setting-row" data-gfx-focus="fps"><span><strong>TARGET FRAME RATE</strong>Cap presentation rate to save power or run at native display refresh.</span><select id="graphics-fps-select"><option value="60">60 FPS · STABLE</option><option value="90">90 FPS · SMOOTH</option><option value="120">120 FPS · HIGH REFRESH</option><option value="0">NATIVE · UNLIMITED</option></select></label>
+                    <label class="setting-row" data-gfx-focus="cache"><span><strong>ZERO-LOSS TILE CACHE</strong>Cache luminous fields and projectiles in offscreen memory for higher FPS with zero visual loss.</span><select id="graphics-cache-select"><option value="on">ON · OPTIMIZED</option><option value="off">OFF · LIVE VECTORS</option></select></label>
+                    <label class="setting-row" data-gfx-focus="weaponDefault"><span><strong>DEFAULT WEAPON EFFECTS</strong>Global baseline for weapon glow, particles, and cast effects unless overridden per weapon below.</span><select id="weapon-graphics-default-select"><option value="max">MAX EFFECTS</option><option value="reduced">REDUCED EFFECTS</option><option value="minimal">MINIMAL</option></select></label>
+                    <details class="weapon-fx-details185" id="weapon-fx-details">
+                        <summary id="weapon-fx-summary">PER-WEAPON GRAPHICS &amp; EFFECTS <span id="weapon-fx-override-count">0 OVERRIDES</span></summary>
+                        <div class="weapon-fx-body185">
+                            <p class="setting-note weapon-fx-note185">Choose which weapons render at Max Effects (even in Performance/Reduced mode) or Reduced/Minimal Effects to keep heavy builds smooth.</p>
+                            <div class="weapon-fx-toolbar185">
+                                <input id="weapon-fx-search" type="search" placeholder="Search weapon name or category…" aria-label="Search weapon graphics">
+                                <select id="weapon-fx-category" aria-label="Filter weapon category"><option value="">ALL CATEGORIES</option></select>
+                                <select id="weapon-fx-rarity" aria-label="Filter weapon rarity"><option value="">ALL RARITIES</option><option value="common">COMMON</option><option value="uncommon">UNCOMMON</option><option value="rare">RARE</option><option value="epic">EPIC</option><option value="legendary">LEGENDARY</option><option value="mythical">MYTHICAL</option></select>
+                            </div>
+                            <div class="weapon-fx-bulk185">
+                                <button type="button" class="menu-btn dark" id="weapon-fx-all-max">ALL MAX</button>
+                                <button type="button" class="menu-btn dark" id="weapon-fx-all-reduced">ALL REDUCED</button>
+                                <button type="button" class="menu-btn dark" id="weapon-fx-legends-max">LEGENDS &amp; MYTHICS MAX</button>
+                                <button type="button" class="menu-btn dark" id="weapon-fx-reset">CLEAR OVERRIDES</button>
+                            </div>
+                            <div id="weapon-fx-grid" class="weapon-fx-grid185" role="region" aria-label="Per-weapon graphics settings"></div>
+                        </div>
+                    </details>
+                    <div class="graphics-presets"><button class="menu-btn dark" id="graphics-performance-btn">PERFORMANCE MODE</button><button class="menu-btn dark" id="graphics-default-btn">RESTORE EFFECTS</button></div>
+                    <div class="setting-note">Changes apply immediately and are saved. Performance Mode turns off these effects and uses 70% resolution. Enemy attacks, hazards, damage numbers, and gun animations stay visible.</div>
+                </div>
+
+                <div class="settings-panel">
+                    <h3>CAMERA</h3>
+                    <div class="setting-row camera-distance-row"><label for="camera-distance-select"><strong>CAMERA DISTANCE</strong>Slide or type 10–500%. Higher means closer. Default: 100%.</label><div class="camera-distance-controls"><input id="camera-distance-select" type="range" min="0.1" max="5" step="0.01" value="1" aria-label="Camera zoom"><input id="camera-distance-input" type="number" min="10" max="500" step="1" value="100" aria-label="Camera zoom percentage"><span aria-hidden="true">%</span></div></div>
+                    <label class="setting-row"><span><strong>CAMERA FOLLOW</strong>Choose how quickly the camera catches up to you.</span><select id="camera-follow-select"><option value="1.35">SNAPPY</option><option value="1" selected>DEFAULT</option><option value="0.72">SMOOTH</option></select></label>
+                    <label class="setting-row"><span><strong>SCREEN SHAKE</strong>Reduce or disable impact shake.</span><select id="screen-shake-select"><option value="1" selected>100%</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.25">25%</option><option value="0">OFF</option></select></label>
+                </div>
+                <div class="settings-panel">
+                    <h3>RUN SETUP</h3>
+                    <label class="setting-row"><span><strong>STARTING COINS</strong>Coins given at the beginning of each new run.</span><input id="start-coins-input" type="number" min="0" step="1" inputmode="numeric" value="0"></label>
+                    <div class="setting-row"><span><strong>EXPEDITION DIFFICULTY &amp; MODIFIERS</strong>Configure enemy percentage, enemy HP, weapon damage, coin spawn rate, and rarity drop odds before starting a run.</span><button class="menu-btn dark" id="open-run-setup-btn" type="button">CONFIGURE</button></div>
+                    <label class="setting-row"><span><strong>RESOLUTION</strong>Lower this if you want better performance.</span><select id="settings-resolution-select"><option value="1">100% · SHARP</option><option value="0.85">85% · BALANCED</option><option value="0.7">70% · PERFORMANCE</option></select></label>
+                    <div class="setting-row"><span><strong>MOBILE CONTROLS</strong>Move the movement stick, action buttons, and reload button wherever you want.</span><button class="menu-btn dark" id="customize-controls-btn">CUSTOMIZE</button></div>
+                    <div class="setting-row"><span><strong>SANDBOX TOOLS</strong>Turn the in-run Wiki button into Sandbox. The Field Guide remains available from the menu, pause screen, Inventory, shop, and K.</span><button class="menu-btn dark" id="sandbox-toggle-btn">OFF</button></div>
+                    <div class="setting-row"><span><strong>RESET SETTINGS</strong>Return graphics, camera, aiming, enemy HP display, controls, sound, resolution, starting coins, and Sandbox to defaults.</span><button class="menu-btn dark" id="reset-settings-btn">RESET</button></div>
+                </div>
+                <div class="settings-panel settings-panel-wide">
+                    <h3>SOUND & PLAY</h3>
+                    <label class="setting-row"><span><strong>ENEMY HP NUMBERS</strong>Show current and maximum health above each visible enemy.</span><select id="enemy-hp-select"><option value="off">OFF</option><option value="on">ON</option></select></label>
+                    <label class="setting-row"><span><strong>PC AUTO AIM</strong>Automatically turn toward nearby enemies on desktop. Touch controls always use auto aim.</span><select id="pc-autoaim-select"><option value="off">OFF · MOUSE AIM</option><option value="on">ON</option></select></label>
+                    <label class="setting-row"><span><strong>SFX VOLUME</strong>Adjust weapon, hit, pickup, and menu sounds.</span><select id="sfx-volume-select"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.25">25%</option><option value="0">0%</option></select></label>
+                    <div class="setting-row"><span><strong>SOUND</strong>M also toggles sound on desktop.</span><button class="menu-btn dark" id="sound-toggle-btn">SOUND ON</button></div>
+                    <div class="setting-row"><span><strong>FULLSCREEN</strong>Use the whole screen for the dungeon.</span><button class="menu-btn dark" id="fullscreen-btn">FULLSCREEN</button></div>
+                    <div class="setting-note">Starting Coins applies to the next run. Changing display or control settings does not restart your current run.</div>
+                </div>
+            </div>
+            <div class="settings-actions"><button class="menu-btn" id="settings-back-btn">RETURN</button></div>
+        </div>
+    </section>
+
+    <div id="control-customize-overlay">
+        <div id="control-customize-banner"><strong>CUSTOMIZE MOBILE CONTROLS</strong>Drag the movement stick or any action button. Gameplay stays paused while editing.<div id="control-customize-actions"><button class="menu-btn dark" id="controls-reset-btn">RESET</button><button class="menu-btn" id="controls-done-btn">DONE</button></div></div>
+    </div>
+
+    <section id="cache-screen" class="screen" role="dialog" aria-modal="true" aria-label="Camp cache choice">
+        <div class="cache-shell"><div class="cache-heading"><div><small id="cache-chapter">CHAPTER SUPPLIES</small><h2>CAMP CACHE</h2><p>The knight finds three supplies among the ruins. Choose one for the next waves.</p></div><div class="shop-wallet" id="cache-wave">WAVE 2 CLEARED</div></div><div class="cache-grid" id="cache-options"></div></div>
+    </section>
+
+    <section id="sandbox-screen" class="screen" role="dialog" aria-modal="true" aria-label="Sandbox field tools">
+        <div class="wiki-shell v18-sandbox-shell">
+            <div class="wiki-header">
+                <div><span class="v18-panel-eyebrow">FIELD TOOLS · GAME PAUSED</span><h2>SANDBOX</h2><p>Browse the arsenal, equip a weapon, and return to the fight. All changes apply to this run.</p></div>
+                <div class="v18-sandbox-header-actions"><span class="shop-wallet" id="sandbox-wave-label">WAVE 1</span><button class="menu-btn" id="sandbox-close-btn">RETURN TO RUN</button></div>
+            </div>
+            <div class="wiki-toolbar">
+                <div id="sandbox-v18-tabs" class="wiki-tabs" role="tablist" aria-label="Sandbox categories"></div>
+                <input id="sandbox-v18-search" type="search" placeholder="SEARCH NAME OR EFFECT" aria-label="Search Sandbox equipment">
+                <select id="sandbox-v18-category" aria-label="Filter weapon type"><option value="">ALL TYPES</option></select>
+                <label class="v18-new-filter"><input id="sandbox-v18-new" type="checkbox"> NEW IN 1.8</label>
+                <span id="sandbox-v18-count" class="wiki-count"></span>
+            </div>
+            <div class="wiki-body v18-sandbox-body">
+                <div id="sandbox-v18-grid" class="wiki-grid" role="tabpanel" aria-label="Available equipment"></div>
+                <aside id="sandbox-v18-detail" class="wiki-detail" aria-live="polite">Select equipment to view its details.</aside>
+            </div>
+            <div class="wiki-toolbar v18-sandbox-tools" aria-label="Run tools">
+                <span class="v18-tool-label">RUN TOOLS</span>
+                <button class="menu-btn dark" id="sandbox-end-wave-btn">END WAVE</button>
+                <label class="v18-coins-control"><span class="sr-only">Coins to add</span><input id="sandbox-coins-input" type="number" min="0" step="1" value="100" inputmode="numeric" aria-label="Coins to add"><button class="menu-btn dark" id="sandbox-add-coins-btn">ADD COINS</button></label>
+                <button class="menu-btn dark" id="sandbox-refill-btn">REFILL</button>
+                <button class="menu-btn dark" id="sandbox-clear-shots-btn">CLEAR SHOTS</button>
+                <span id="sandbox-v18-status" role="status">The dungeon waits while you browse.</span>
+            </div>
+            <div hidden aria-hidden="true"><select id="sandbox-item-select"></select><button id="sandbox-give-item-btn" tabindex="-1">ADD ITEM</button><select id="sandbox-weapon-select"></select><button id="sandbox-give-weapon-btn" tabindex="-1">ADD WEAPON</button><select id="sandbox-skill-select"></select><button id="sandbox-give-skill-btn" tabindex="-1">ADD SKILL</button></div>
+        </div>
+    </section>
+
+    <section id="wiki-screen" class="screen" role="dialog" aria-modal="true" aria-label="Dungeon Knight field guide">
+        <div class="wiki-shell">
+            <div class="wiki-header"><div><h2>THE FIELD GUIDE · v2.0.0</h2><p>Dungeon models, equipment effects, combat details, and weapon field notes.</p></div><button class="menu-btn" id="wiki-close-btn">RETURN</button></div>
+            <div class="wiki-toolbar"><div class="wiki-tabs" id="wiki-tabs"></div><input id="wiki-search" type="search" placeholder="SEARCH NAME OR EFFECT" aria-label="Search field guide"><select id="wiki-rarity" aria-label="Filter rarity"><option value="">ALL RARITIES</option><option value="common">COMMON</option><option value="uncommon">UNCOMMON</option><option value="rare">RARE</option><option value="epic">EPIC</option><option value="legendary">LEGENDARY</option><option value="mythical">MYTHICAL</option></select><label style="font-size:7px;color:#a9e9ff"><input type="checkbox" id="wiki-new-only"> NEW IN 1.8</label><span id="wiki-count" class="wiki-count"></span></div>
+            <div class="wiki-body"><div id="wiki-grid" class="wiki-grid"></div><aside id="wiki-detail" class="wiki-detail" aria-live="polite">Select an entry for its full details.</aside></div>
+        </div>
+    </section>
+
+    <section id="inventory-screen" class="screen">
+        <div class="inventory-shell">
+            <div class="inventory-head"><div><h2>RUN INVENTORY</h2><p>Choose your manual weapon and assign up to four others to fixed floating slots. The dungeon stays paused.</p></div><div id="inventory-depth" class="shop-wallet">WAVE 1</div></div>
+            <div class="inventory-columns">
+                <div class="inventory-column"><h3>FLOATING WEAPONS</h3><div class="float-slot-strip" id="inventory-floating-slots"></div><h3>MANUAL & OWNED WEAPONS</h3><div class="inventory-list" id="inventory-weapons"></div></div>
+                <div class="inventory-column"><h3>ACTIVE SKILLS</h3><div class="inventory-list" id="inventory-actives"></div><h3 style="margin-top:16px">ITEMS</h3><div class="inventory-list" id="inventory-items"></div><h3 style="margin-top:16px">DUNGEON MEMORIES</h3><div class="inventory-list" id="inventory-memories"></div></div>
+                <div class="inventory-column"><h3>STATUS & BUFFS</h3><div class="inventory-summary" id="inventory-status"></div><h3 class="synergy-heading">BUILD COMBOS</h3><div class="synergy-list" id="inventory-synergies"></div></div>
+            </div>
+            <div class="inventory-actions"><button class="menu-btn" id="inventory-close-btn">RETURN</button><button class="menu-btn dark" id="inventory-wiki-btn">FIELD GUIDE</button><button class="menu-btn dark" id="inventory-stop-btn">STOP RUN</button></div>
+        </div>
+    </section>
+
+    <div id="shop-room-ui">
+        <div class="shop-overlay-shell">
+            <div class="shop-topbar">
+                <div class="shop-title-stack"><strong>SHOP (WAVE <span id="shop-wave-display">5</span>)</strong><span id="shop-subtitle">Every five waves. Assign floating weapons in Inventory.</span></div>
+                <div class="shop-room-wallet"><span class="coin-mark" aria-hidden="true"></span><span id="shop-coin-display">0</span></div>
+                <button class="menu-btn gold" id="reroll-btn">REROLL - 1</button>
+            </div>
+            <div class="shop-main-layout">
+                <div class="shop-offers-panel">
+                    <div id="shop-card-grid" class="shop-card-grid"></div>
+                </div>
+                <aside class="shop-stats-panel">
+                    <div class="shop-stats-title">STATS</div>
+                    <div class="shop-stat-tabs"><span class="active">PRIMARY</span><span>SECONDARY</span></div>
+                    <div id="shop-stats-list" class="shop-stats-list"></div><div class="shop-stats-title synergy-heading">BUILD COMBOS</div><div class="synergy-list" id="shop-synergies"></div>
+                </aside>
+            </div>
+            <div class="shop-bottom-layout">
+                <section class="shop-collection-panel shop-items-collection">
+                    <div class="shop-collection-title">ITEMS</div>
+                    <div id="shop-owned-items" class="shop-owned-grid"></div>
+                </section>
+                <section class="shop-collection-panel shop-weapons-collection">
+                    <div class="shop-collection-title">WEAPONS (<span id="shop-weapon-count">0</span>)</div>
+                    <div id="shop-owned-weapons" class="shop-owned-grid"></div>
+                </section>
+                <div class="shop-bottom-actions"><button class="menu-btn dark" id="shop-wiki-btn">FIELD GUIDE</button>
+                    <button class="menu-btn dark" id="shop-inventory-btn" style="font-size:8px;min-height:43px">INVENTORY · FLOAT SLOTS</button>
+                    <button class="menu-btn dark shop-go-btn" id="continue-btn">GO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section id="trial-screen" class="screen" role="dialog" aria-modal="true" aria-labelledby="trial-title" style="display:none">
+        <div class="trial-shell">
+            <div class="trial-heading">
+                <div><small>YOUR ARENA. YOUR RULES.</small><h2 id="trial-title">ARSENAL TRIAL</h2><p>Choose weapons, items, skills, and opponents from the full catalog. Trial scores do not affect records.</p></div>
+                <div class="trial-heading-actions"><button class="menu-btn dark" id="trial-back-btn" type="button">BACK</button></div>
+            </div>
+            <div class="trial-arena-options">
+                <label>ARENA<select id="trial-biome" aria-label="Trial arena"></select></label>
+                <label>WEAPON IN HAND<select id="trial-main-weapon" aria-label="Starting weapon"></select></label>
+                <label>ENEMIES PER PACK<select id="trial-enemy-count" aria-label="Number of enemies in each pack"><option value="0">0 · peaceful practice</option><option value="1">1 · duel</option><option value="3">3 · light</option><option value="6" selected>6 · skirmish</option><option value="12">12 · crowded</option><option value="24">24 · swarm</option><option value="48">48 · mayhem</option><option value="80">80 · endurance</option></select></label>
+                <label>ENEMY HEALTH<select id="trial-enemy-health" aria-label="Enemy health multiplier"><option value="0.25">¼ health</option><option value="0.5">½ health</option><option value="1" selected>Normal health</option><option value="2">2× health</option><option value="5">5× health</option><option value="10">10× health</option></select></label>
+            </div>
+            <div class="trial-check-options">
+                <label><input id="trial-respawn" type="checkbox" checked> New pack after a clear</label>
+                <label><input id="trial-dummy" type="checkbox"> Add a stationary training dummy</label>
+                <span id="trial-arena-description"></span>
+            </div>
+            <nav class="trial-tabs" aria-label="Trial loadout categories">
+                <button id="trial-tab-weapon" data-trial-tab="weapon" type="button">WEAPONS <span id="trial-weapon-count"></span></button>
+                <button id="trial-tab-item" data-trial-tab="item" type="button">ITEMS <span id="trial-item-count"></span></button>
+                <button id="trial-tab-enemy" data-trial-tab="enemy" type="button">ENEMIES <span id="trial-enemy-selected-count"></span></button>
+                <button id="trial-tab-active" data-trial-tab="active" type="button">SKILLS <span id="trial-skill-count"></span></button>
+            </nav>
+            <div class="trial-catalog-controls">
+                <label class="trial-search-label"><span class="trial-sr-only">Search this catalog</span><input id="trial-search" type="search" placeholder="Search names, effects, or styles…" autocomplete="off"></label>
+                <button id="trial-search-clear" type="button" aria-label="Clear search">CLEAR</button>
+                <select id="trial-category" aria-label="Filter weapon styles"><option value="">ALL STYLES</option></select>
+                <label class="trial-selected-only"><input id="trial-selected-only" type="checkbox"> Selected only</label>
+                <button id="trial-select-all" type="button">ADD ALL</button>
+                <button id="trial-clear-selection" type="button">REMOVE ALL</button>
+            </div>
+            <p id="trial-catalog-hint" class="trial-catalog-hint"></p>
+            <div id="trial-weapons" class="trial-grid" data-trial-panel="weapon"></div>
+            <div id="trial-items" class="trial-grid accessories" data-trial-panel="item" hidden></div>
+            <div id="trial-enemies" class="trial-grid" data-trial-panel="enemy" hidden></div>
+            <div id="trial-skills" class="trial-grid" data-trial-panel="active" hidden></div>
+            <div class="trial-footer"><p id="trial-selected" aria-live="polite"></p><button class="menu-btn trial-accent" id="trial-play-btn" type="button">START TRIAL →</button></div>
+        </div>
+    </section>
+    <div id="trial-tools" style="display:none">
+        <div id="trial-hint" aria-live="polite"></div>
+        <div class="trial-tool-buttons"><button id="trial-gear-btn" type="button">LOADOUT</button><button id="trial-pause-btn" type="button">PAUSE</button><button id="trial-refill-btn" type="button">REFILL</button><button id="trial-clear-btn" type="button">CLEAR</button><button id="trial-spawn-btn" type="button">SPAWN PACK</button><button id="trial-exit-btn" type="button">EXIT</button></div>
+    </div>
+
+    
+
+    <script src="src/engine/boot.js"></script>
+    <script src="src/i18n/locales/en.js"></script>
+    <script src="src/i18n/locales/th.js"></script>
+    <script src="src/engine/engine.js"></script>
+    <script src="src/combat/combat.js"></script>
+    <script src="src/content/weapons/core-arsenal-defs.js"></script>
+    <script src="src/content/weapons/core-arsenal-projectiles.js"></script>
+    <script src="src/content/weapons/core-arsenal-combat.js"></script>
+    <script src="src/content/weapons/evolutions-and-legendaries.js"></script>
+    <script src="src/content/weapons/arcane-and-summons.js"></script>
+    <script src="src/content/weapons/expansion-arsenal.js"></script>
+    <script src="src/content/weapons/weapons-art.js"></script>
+    <script src="src/content/items/items.js"></script>
+    <script src="src/content/items/item-art.js"></script>
+    <script src="src/content/skills/skills.js"></script>
+    <script src="src/content/enemies/enemies.js"></script>
+    <script src="src/content/biomes/biomes.js"></script>
+    <script src="src/content/effects.js"></script>
+    <script src="src/i18n/localization.js"></script>
+    <script src="src/audio/sounds.js"></script>
+    <script src="src/world/world-and-entities.js"></script>
+    <script src="src/animations/animations.js"></script>
+    <script src="src/render/render.js"></script>
+    <script src="src/ui/hud-and-input.js"></script>
+    <script src="src/ui/shop.js"></script>
+    <script src="src/ui/settings.js"></script>
+    <script src="src/ui/training.js"></script>
+    <script src="src/ui/equipment-and-descriptions.js"></script>
+    <script src="src/ui/ux.js"></script>
+    <script src="src/debug/debug.js"></script>
+    <script src="src/engine/start.js"></script>
+<script src="network/client/bootstrap.js" defer></script>
+</body>
+</html>
